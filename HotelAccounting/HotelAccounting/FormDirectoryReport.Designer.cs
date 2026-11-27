@@ -2,11 +2,15 @@
 {
     partial class FormDirectoryReport
     {
+        /// <summary>
+        /// Required designer variable.
+        /// </summary>
         private System.ComponentModel.IContainer components = null;
-        private System.Windows.Forms.CheckBox checkBoxGuests;
-        private System.Windows.Forms.CheckBox checkBoxCategories;
-        private System.Windows.Forms.Button buttonBuild;
 
+        /// <summary>
+        /// Clean up any resources being used.
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -16,51 +20,112 @@
             base.Dispose(disposing);
         }
 
+        #region Windows Form Designer generated code
+
+        /// <summary>
+        /// Required method for Designer support - do not modify
+        /// the contents of this method with the code editor.
+        /// </summary>
         private void InitializeComponent()
         {
-            this.checkBoxGuests = new System.Windows.Forms.CheckBox();
-            this.checkBoxCategories = new System.Windows.Forms.CheckBox();
-            this.buttonBuild = new System.Windows.Forms.Button();
-            this.SuspendLayout();
-
+            checkBoxGuests = new CheckBox();
+            checkBoxCategories = new CheckBox();
+            checkBoxRooms = new CheckBox();
+            checkBoxServices = new CheckBox();
+            buttonBuild = new Button();
+            buttonCancel = new Button();
+            SuspendLayout();
+            // 
             // checkBoxGuests
-            this.checkBoxGuests.AutoSize = true;
-            this.checkBoxGuests.Location = new System.Drawing.Point(30, 30);
-            this.checkBoxGuests.Name = "checkBoxGuests";
-            this.checkBoxGuests.Size = new System.Drawing.Size(100, 20);
-            this.checkBoxGuests.TabIndex = 0;
-            this.checkBoxGuests.Text = "Гости";
-            this.checkBoxGuests.UseVisualStyleBackColor = true;
-
+            // 
+            checkBoxGuests.AutoSize = true;
+            checkBoxGuests.Location = new Point(25, 20);
+            checkBoxGuests.Name = "checkBoxGuests";
+            checkBoxGuests.Size = new Size(53, 19);
+            checkBoxGuests.TabIndex = 0;
+            checkBoxGuests.Text = "Гости";
+            checkBoxGuests.UseVisualStyleBackColor = true;
+            // 
             // checkBoxCategories
-            this.checkBoxCategories.AutoSize = true;
-            this.checkBoxCategories.Location = new System.Drawing.Point(30, 70);
-            this.checkBoxCategories.Name = "checkBoxCategories";
-            this.checkBoxCategories.Size = new System.Drawing.Size(150, 20);
-            this.checkBoxCategories.TabIndex = 1;
-            this.checkBoxCategories.Text = "Категории номеров";
-            this.checkBoxCategories.UseVisualStyleBackColor = true;
-
+            // 
+            checkBoxCategories.AutoSize = true;
+            checkBoxCategories.Location = new Point(25, 50);
+            checkBoxCategories.Name = "checkBoxCategories";
+            checkBoxCategories.Size = new Size(131, 19);
+            checkBoxCategories.TabIndex = 1;
+            checkBoxCategories.Text = "Категории номеров";
+            checkBoxCategories.UseVisualStyleBackColor = true;
+            // 
+            // checkBoxRooms
+            // 
+            checkBoxRooms.AutoSize = true;
+            checkBoxRooms.Location = new Point(25, 80);
+            checkBoxRooms.Name = "checkBoxRooms";
+            checkBoxRooms.Size = new Size(68, 19);
+            checkBoxRooms.TabIndex = 2;
+            checkBoxRooms.Text = "Номера";
+            checkBoxRooms.UseVisualStyleBackColor = true;
+            // 
+            // checkBoxServices
+            // 
+            checkBoxServices.AutoSize = true;
+            checkBoxServices.Location = new Point(25, 110);
+            checkBoxServices.Name = "checkBoxServices";
+            checkBoxServices.Size = new Size(64, 19);
+            checkBoxServices.TabIndex = 3;
+            checkBoxServices.Text = "Услуги";
+            checkBoxServices.UseVisualStyleBackColor = true;
+            // 
             // buttonBuild
-            this.buttonBuild.Location = new System.Drawing.Point(30, 120);
-            this.buttonBuild.Name = "buttonBuild";
-            this.buttonBuild.Size = new System.Drawing.Size(150, 30);
-            this.buttonBuild.TabIndex = 2;
-            this.buttonBuild.Text = "Сформировать";
-            this.buttonBuild.UseVisualStyleBackColor = true;
-            this.buttonBuild.Click += new System.EventHandler(this.buttonBuild_Click);
-
+            // 
+            buttonBuild.Location = new Point(25, 160);
+            buttonBuild.Name = "buttonBuild";
+            buttonBuild.Size = new Size(115, 30);
+            buttonBuild.TabIndex = 4;
+            buttonBuild.Text = "Сформировать";
+            buttonBuild.UseVisualStyleBackColor = true;
+            buttonBuild.Click += buttonBuild_Click;
+            // 
+            // buttonCancel
+            // 
+            buttonCancel.DialogResult = DialogResult.Cancel;
+            buttonCancel.Location = new Point(150, 160);
+            buttonCancel.Name = "buttonCancel";
+            buttonCancel.Size = new Size(105, 30);
+            buttonCancel.TabIndex = 5;
+            buttonCancel.Text = "Отмена";
+            buttonCancel.UseVisualStyleBackColor = true;
+            // 
             // FormDirectoryReport
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(300, 200);
-            this.Controls.Add(this.buttonBuild);
-            this.Controls.Add(this.checkBoxCategories);
-            this.Controls.Add(this.checkBoxGuests);
-            this.Name = "FormDirectoryReport";
-            this.Text = "Выгрузка справочников";
-            this.ResumeLayout(false);
-            this.PerformLayout();
+            // 
+            AcceptButton = buttonBuild;
+            AutoScaleDimensions = new SizeF(7F, 15F);
+            AutoScaleMode = AutoScaleMode.Font;
+            CancelButton = buttonCancel;
+            ClientSize = new Size(280, 210);
+            Controls.Add(buttonCancel);
+            Controls.Add(buttonBuild);
+            Controls.Add(checkBoxServices);
+            Controls.Add(checkBoxRooms);
+            Controls.Add(checkBoxCategories);
+            Controls.Add(checkBoxGuests);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            Name = "FormDirectoryReport";
+            StartPosition = FormStartPosition.CenterParent;
+            Text = "Выгрузка справочников";
+            ResumeLayout(false);
+            PerformLayout();
         }
+
+        #endregion
+
+        private CheckBox checkBoxGuests;
+        private CheckBox checkBoxCategories;
+        private CheckBox checkBoxRooms;
+        private CheckBox checkBoxServices;
+        private Button buttonBuild;
+        private Button buttonCancel;
     }
 }

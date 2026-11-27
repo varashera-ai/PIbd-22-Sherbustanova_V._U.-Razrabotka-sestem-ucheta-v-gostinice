@@ -1,52 +1,65 @@
 ﻿using HotelAccounting.Repositories.Interfaces;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace HotelAccounting.Reports
 {
     internal class ChartReport
     {
         private readonly IStayRepository _stayRepository;
+        private readonly IRoomRepository _roomRepository;
+        private readonly IRoomCategoryRepository _categoryRepository;
         private readonly ILogger<ChartReport> _logger;
 
-        public ChartReport(IStayRepository stayRepository, ILogger<ChartReport> logger)
+        public ChartReport(IStayRepository stayRepository, IRoomRepository roomRepository,
+            IRoomCategoryRepository categoryRepository, ILogger<ChartReport> logger)
         {
             _stayRepository = stayRepository;
+            _roomRepository = roomRepository;
+            _categoryRepository = categoryRepository;
             _logger = logger;
         }
 
+        /// <summary>Диаграмма: сколько номеров каждой категории занято на выбранную дату.</summary>
         public bool CreateChart(string filePath, DateTime dateTime)
         {
             try
             {
-                var data = _stayRepository.ReadStays()
-                    .Where(s => s.CheckInDate.Date == dateTime.Date)
-                    .GroupBy(s => s.RoomId)
-                    .Select(g => new
+                var date = dateTime.Date;
+                _logger.LogInformation("Формирование PDF-отчета: дата {Date}, файл {Path}",
+                    date.ToString("dd.MM.yyyy"), filePath);
+
+                var rooms = _roomRepository.ReadRooms()
+                    .GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());
+                var categories = _categoryRepository.ReadRoomCategories()
+                    .GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Name);
+
+                // Заселения, действующие на выбранную дату
+                var chartData = _stayRepository.ReadStays()
+                    .Where(s => s.CheckInDate.Date <= date
+                                && (s.CheckOutDate == null || s.CheckOutDate.Value.Date > date)
+                                && rooms.ContainsKey(s.RoomId))
+                    .GroupBy(s => categories.GetValueOrDefault(rooms[s.RoomId].CategoryId, "Без категории"))
+                    .Select(g =>
                     {
-                        RoomId = g.Key,
-                        Total = g.Sum(x => x.TotalPaid) 
+                        var occupied = g.Select(x => x.RoomId).Distinct().Count();
+                        return (Caption: $"{g.Key} ({occupied})", Value: (double)occupied);
                     })
                     .ToList();
 
-                if (data.Count == 0)
+                if (chartData.Count == 0)
                 {
-                    _logger.LogWarning("Нет данных для отчета на выбранную дату.");
+                    _logger.LogWarning("Нет занятых номеров на дату {Date}", date.ToString("dd.MM.yyyy"));
                     return false;
                 }
 
-                var chartData = data
-                    .Select(d => ($"Номер {d.RoomId}", (double)d.Total))
-                    .ToList();
-
                 new PdfBuilder(filePath)
-                    .AddHeader("Отчет по проживаниям")
-                    .AddPieChart($"Распределение оплат на {dateTime:dd.MM.yyyy}", chartData)
+                    .AddHeader("Загрузка номеров")
+                    .AddText($"Дата: {date:dd.MM.yyyy}")
+                    .AddText($"Всего занято номеров: {chartData.Sum(x => (int)x.Value)}")
+                    .AddPieChart("Занятые номера по категориям", chartData)
                     .Build();
 
-                _logger.LogInformation("Отчет PDF успешно сформирован");
+                _logger.LogInformation("Отчет PDF успешно сформирован: {Path}", filePath);
                 return true;
             }
             catch (Exception ex)

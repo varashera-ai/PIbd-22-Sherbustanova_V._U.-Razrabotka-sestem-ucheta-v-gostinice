@@ -1,58 +1,77 @@
 ﻿using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace HotelAccounting.Reports
 {
     internal class ExcelBuilder
     {
+        // Индексы форматов ячеек из CreateStylesheet()
+        private const uint StyleDefault = 0;
+        private const uint StyleTitle = 1;
+        private const uint StyleTableHeader = 2;
+        private const uint StyleTableCell = 3;
+        private const uint StyleTotal = 4;
+
         private readonly string _filePath;
         private readonly SheetData _sheetData = new SheetData();
+        private readonly Dictionary<int, int> _columnLengths = new();
         private uint _rowIndex = 1;
+        private int _tableColumnCount;
 
         public ExcelBuilder(string filePath)
         {
             _filePath = filePath;
         }
 
+        /// <summary>Заголовок отчета (жирный, крупный шрифт).</summary>
         public ExcelBuilder AddHeader(string header, int colCount)
         {
-            var row = new Row { RowIndex = _rowIndex };
-            for (int i = 1; i <= colCount; i++)
-            {
-                var cell = new Cell
-                {
-                    CellReference = GetColumnName(i) + _rowIndex,
-                    DataType = CellValues.String,
-                    CellValue = new CellValue(i == 1 ? header : "")
-                };
-                row.AppendChild(cell);
-            }
-            _sheetData.AppendChild(row);
+            var values = Enumerable.Range(0, Math.Max(1, colCount))
+                .Select(i => i == 0 ? header : string.Empty)
+                .ToArray();
+            AppendRow(values, StyleTitle, trackWidth: false);
+            return this;
+        }
+
+        /// <summary>Обычная строка текста.</summary>
+        public ExcelBuilder AddText(string text)
+        {
+            AppendRow(new[] { text }, StyleDefault, trackWidth: false);
+            return this;
+        }
+
+        public ExcelBuilder AddEmptyRow()
+        {
             _rowIndex++;
             return this;
         }
 
+        /// <summary>Таблица: первая строка - заголовок колонок, остальные - данные.</summary>
         public ExcelBuilder AddTable(List<string[]> data)
         {
-            foreach (var rowData in data)
+            if (data == null || data.Count == 0)
+                throw new ArgumentException("Нет данных для таблицы", nameof(data));
+
+            _tableColumnCount = data.First().Length;
+            if (data.Any(row => row.Length != _tableColumnCount))
+                throw new ArgumentException("Количество колонок в строках таблицы не совпадает");
+
+            AppendRow(data.First(), StyleTableHeader, trackWidth: true);
+            foreach (var row in data.Skip(1))
             {
-                var row = new Row { RowIndex = _rowIndex };
-                for (int i = 0; i < rowData.Length; i++)
-                {
-                    var cell = new Cell
-                    {
-                        CellReference = GetColumnName(i + 1) + _rowIndex,
-                        DataType = CellValues.String,
-                        CellValue = new CellValue(rowData[i] ?? "")
-                    };
-                    row.AppendChild(cell);
-                }
-                _sheetData.AppendChild(row);
-                _rowIndex++;
+                AppendRow(row, StyleTableCell, trackWidth: true);
             }
+            return this;
+        }
+
+        /// <summary>Строка «Итого» (жирный шрифт, границы).</summary>
+        public ExcelBuilder AddTotalRow(string[] values)
+        {
+            if (values.Length != _tableColumnCount)
+                throw new ArgumentException("Количество колонок в строке итогов не совпадает с таблицей");
+
+            AppendRow(values, StyleTotal, trackWidth: true);
             return this;
         }
 
@@ -61,17 +80,103 @@ namespace HotelAccounting.Reports
             using var spreadsheetDocument = SpreadsheetDocument.Create(_filePath, SpreadsheetDocumentType.Workbook);
             var workbookPart = spreadsheetDocument.AddWorkbookPart();
             workbookPart.Workbook = new Workbook();
+
+            var stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
+            stylesPart.Stylesheet = CreateStylesheet();
+            stylesPart.Stylesheet.Save();
+
             var worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
-            worksheetPart.Worksheet = new Worksheet(_sheetData);
+            if (_columnLengths.Count > 0)
+            {
+                var columns = new Columns();
+                foreach (var pair in _columnLengths.OrderBy(x => x.Key))
+                {
+                    columns.AppendChild(new Column
+                    {
+                        Min = (uint)pair.Key + 1,
+                        Max = (uint)pair.Key + 1,
+                        Width = (double)Math.Min(60, pair.Value + 4),
+                        CustomWidth = true
+                    });
+                }
+                worksheetPart.Worksheet = new Worksheet(columns, _sheetData);
+            }
+            else
+            {
+                worksheetPart.Worksheet = new Worksheet(_sheetData);
+            }
 
             var sheets = workbookPart.Workbook.AppendChild(new Sheets());
-            var sheet = new Sheet
+            sheets.Append(new Sheet
             {
                 Id = workbookPart.GetIdOfPart(worksheetPart),
                 SheetId = 1,
                 Name = "Отчет"
-            };
-            sheets.Append(sheet);
+            });
+        }
+
+        private void AppendRow(string[] values, uint style, bool trackWidth)
+        {
+            var row = new Row { RowIndex = _rowIndex };
+            for (int i = 0; i < values.Length; i++)
+            {
+                var text = values[i] ?? string.Empty;
+                row.AppendChild(new Cell
+                {
+                    CellReference = GetColumnName(i + 1) + _rowIndex,
+                    DataType = CellValues.InlineString,
+                    StyleIndex = style,
+                    InlineString = new InlineString(new Text(text))
+                });
+
+                if (trackWidth)
+                {
+                    _columnLengths[i] = Math.Max(_columnLengths.GetValueOrDefault(i), text.Length);
+                }
+            }
+            _sheetData.AppendChild(row);
+            _rowIndex++;
+        }
+
+        private static Stylesheet CreateStylesheet()
+        {
+            var fonts = new Fonts(
+                new DocumentFormat.OpenXml.Spreadsheet.Font(
+                    new FontSize { Val = 11 }, new FontName { Val = "Arial" }),
+                new DocumentFormat.OpenXml.Spreadsheet.Font(
+                    new Bold(), new FontSize { Val = 11 }, new FontName { Val = "Arial" }),
+                new DocumentFormat.OpenXml.Spreadsheet.Font(
+                    new Bold(), new FontSize { Val = 14 }, new FontName { Val = "Arial" }));
+
+            var fills = new Fills(
+                new Fill(new PatternFill { PatternType = PatternValues.None }),
+                new Fill(new PatternFill { PatternType = PatternValues.Gray125 }));
+
+            var borders = new Borders(
+                new Border(new LeftBorder(), new RightBorder(), new TopBorder(), new BottomBorder(), new DiagonalBorder()),
+                new Border(
+                    new LeftBorder(new DocumentFormat.OpenXml.Spreadsheet.Color { Auto = true }) { Style = BorderStyleValues.Thin },
+                    new RightBorder(new DocumentFormat.OpenXml.Spreadsheet.Color { Auto = true }) { Style = BorderStyleValues.Thin },
+                    new TopBorder(new DocumentFormat.OpenXml.Spreadsheet.Color { Auto = true }) { Style = BorderStyleValues.Thin },
+                    new BottomBorder(new DocumentFormat.OpenXml.Spreadsheet.Color { Auto = true }) { Style = BorderStyleValues.Thin },
+                    new DiagonalBorder()));
+
+            var cellFormats = new CellFormats(
+                // 0 - обычный
+                new CellFormat(),
+                // 1 - заголовок отчета
+                new CellFormat { FontId = 2U, ApplyFont = true },
+                // 2 - заголовок колонок таблицы: жирный, по центру, границы
+                new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Center, Vertical = VerticalAlignmentValues.Center, WrapText = true })
+                { FontId = 1U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true },
+                // 3 - ячейка таблицы: границы, выравнивание по левому краю
+                new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Left, Vertical = VerticalAlignmentValues.Center })
+                { FontId = 0U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true },
+                // 4 - строка «Итого»: жирный, границы
+                new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Left, Vertical = VerticalAlignmentValues.Center })
+                { FontId = 1U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true });
+
+            return new Stylesheet(fonts, fills, borders, cellFormats);
         }
 
         private static string GetColumnName(int index)
@@ -81,7 +186,7 @@ namespace HotelAccounting.Reports
             while (dividend > 0)
             {
                 int modulo = (dividend - 1) % 26;
-                columnName = System.Convert.ToChar(65 + modulo) + columnName;
+                columnName = Convert.ToChar(65 + modulo) + columnName;
                 dividend = (dividend - modulo) / 26;
             }
             return columnName;

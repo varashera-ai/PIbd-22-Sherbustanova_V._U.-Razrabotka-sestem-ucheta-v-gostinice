@@ -1,8 +1,7 @@
 ﻿using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Shapes.Charts;
 using MigraDoc.Rendering;
-using System.Collections.Generic;
-using System.Linq;
+using PdfSharp.Fonts;
 
 namespace HotelAccounting.Reports
 {
@@ -11,19 +10,38 @@ namespace HotelAccounting.Reports
         private readonly string _filePath;
         private readonly Document _document;
 
+        static PdfBuilder()
+        {
+            
+            if (GlobalFontSettings.FontResolver == null)
+            {
+                GlobalFontSettings.FontResolver = new ArialFontResolver();
+            }
+        }
+
         public PdfBuilder(string filePath)
         {
             _filePath = filePath;
             _document = new Document();
+            _document.Styles[StyleNames.Normal]!.Font.Name = "Arial";
+            _document.AddSection();
         }
 
         public PdfBuilder AddHeader(string header)
         {
-            var section = _document.AddSection();
-            var paragraph = section.AddParagraph(header);
+            var paragraph = _document.LastSection.AddParagraph(header);
             paragraph.Format.Font.Bold = true;
             paragraph.Format.Font.Size = 16;
             paragraph.Format.Alignment = ParagraphAlignment.Center;
+            paragraph.Format.SpaceAfter = Unit.FromCentimeter(0.5);
+            return this;
+        }
+
+        public PdfBuilder AddText(string text)
+        {
+            var paragraph = _document.LastSection.AddParagraph(text);
+            paragraph.Format.Font.Size = 12;
+            paragraph.Format.SpaceAfter = Unit.FromCentimeter(0.3);
             return this;
         }
 
@@ -43,9 +61,6 @@ namespace HotelAccounting.Reports
             chart.Width = Unit.FromCentimeter(16);
             chart.Height = Unit.FromCentimeter(12);
             chart.TopArea.AddParagraph(title);
-            chart.XAxis.MajorTickMark = TickMarkType.Outside;
-            chart.YAxis.MajorTickMark = TickMarkType.Outside;
-            //chart.YAxis.HasMajorGridLines = true;
             chart.PlotArea.LineFormat.Width = 1;
             chart.PlotArea.LineFormat.Visible = true;
             chart.TopArea.AddLegend();
@@ -56,8 +71,6 @@ namespace HotelAccounting.Reports
 
         public void Build()
         {
-            
-
             var renderer = new PdfDocumentRenderer(true) { Document = _document };
             renderer.RenderDocument();
             renderer.PdfDocument.Save(_filePath);

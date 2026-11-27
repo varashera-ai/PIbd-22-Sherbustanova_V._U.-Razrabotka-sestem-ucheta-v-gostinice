@@ -2,45 +2,101 @@
 {
     partial class FormChartReport
     {
+        /// <summary>
+        /// Required designer variable.
+        /// </summary>
         private System.ComponentModel.IContainer components = null;
-        private System.Windows.Forms.DateTimePicker dateTimePickerDate;
-        private System.Windows.Forms.Button buttonBuild;
-        private System.Windows.Forms.Label label1;
 
+        /// <summary>
+        /// Clean up any resources being used.
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
-            if (disposing && (components != null)) components.Dispose();
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
             base.Dispose(disposing);
         }
 
+        #region Windows Form Designer generated code
+
+        /// <summary>
+        /// Required method for Designer support - do not modify
+        /// the contents of this method with the code editor.
+        /// </summary>
         private void InitializeComponent()
         {
-            this.dateTimePickerDate = new System.Windows.Forms.DateTimePicker();
-            this.buttonBuild = new System.Windows.Forms.Button();
-            this.label1 = new System.Windows.Forms.Label();
-            this.SuspendLayout();
-
-            this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(30, 30);
-            this.label1.Text = "Дата:";
-
-            this.dateTimePickerDate.Location = new System.Drawing.Point(30, 50);
-            this.dateTimePickerDate.Size = new System.Drawing.Size(200, 23);
-            this.dateTimePickerDate.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-
-            this.buttonBuild.Location = new System.Drawing.Point(30, 100);
-            this.buttonBuild.Size = new System.Drawing.Size(220, 30);
-            this.buttonBuild.Text = "Сформировать";
-            this.buttonBuild.UseVisualStyleBackColor = true;
-            this.buttonBuild.Click += new System.EventHandler(this.buttonBuild_Click);
-
-            this.ClientSize = new System.Drawing.Size(300, 300);
-            this.Controls.Add(this.buttonBuild);
-            this.Controls.Add(this.dateTimePickerDate);
-            this.Controls.Add(this.label1);
-            this.Text = "Диаграмма (PDF)";
-            this.ResumeLayout(false);
-            this.PerformLayout();
+            labelDate = new Label();
+            dateTimePickerDate = new DateTimePicker();
+            buttonBuild = new Button();
+            buttonCancel = new Button();
+            SuspendLayout();
+            // 
+            // labelDate
+            // 
+            labelDate.AutoSize = true;
+            labelDate.Location = new Point(20, 20);
+            labelDate.Name = "labelDate";
+            labelDate.Size = new Size(88, 15);
+            labelDate.TabIndex = 0;
+            labelDate.Text = "Дата отчета";
+            // 
+            // dateTimePickerDate
+            // 
+            dateTimePickerDate.Format = DateTimePickerFormat.Short;
+            dateTimePickerDate.Location = new Point(20, 45);
+            dateTimePickerDate.Name = "dateTimePickerDate";
+            dateTimePickerDate.Size = new Size(240, 23);
+            dateTimePickerDate.TabIndex = 1;
+            // 
+            // buttonBuild
+            // 
+            buttonBuild.Location = new Point(20, 95);
+            buttonBuild.Name = "buttonBuild";
+            buttonBuild.Size = new Size(115, 30);
+            buttonBuild.TabIndex = 2;
+            buttonBuild.Text = "Сформировать";
+            buttonBuild.UseVisualStyleBackColor = true;
+            buttonBuild.Click += buttonBuild_Click;
+            // 
+            // buttonCancel
+            // 
+            buttonCancel.DialogResult = DialogResult.Cancel;
+            buttonCancel.Location = new Point(145, 95);
+            buttonCancel.Name = "buttonCancel";
+            buttonCancel.Size = new Size(115, 30);
+            buttonCancel.TabIndex = 3;
+            buttonCancel.Text = "Отмена";
+            buttonCancel.UseVisualStyleBackColor = true;
+            // 
+            // FormChartReport
+            // 
+            AcceptButton = buttonBuild;
+            AutoScaleDimensions = new SizeF(7F, 15F);
+            AutoScaleMode = AutoScaleMode.Font;
+            CancelButton = buttonCancel;
+            ClientSize = new Size(280, 145);
+            Controls.Add(buttonCancel);
+            Controls.Add(buttonBuild);
+            Controls.Add(dateTimePickerDate);
+            Controls.Add(labelDate);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            Name = "FormChartReport";
+            StartPosition = FormStartPosition.CenterParent;
+            Text = "Диаграмма (PDF)";
+            ResumeLayout(false);
+            PerformLayout();
         }
+
+        #endregion
+
+        private Label labelDate;
+        private DateTimePicker dateTimePickerDate;
+        private Button buttonBuild;
+        private Button buttonCancel;
     }
 }

@@ -1,7 +1,5 @@
 ﻿using HotelAccounting.Reports;
 using Unity;
-using System;
-using System.Windows.Forms;
 
 namespace HotelAccounting
 {
@@ -19,19 +17,36 @@ namespace HotelAccounting
         {
             try
             {
-                if (!checkBoxGuests.Checked && !checkBoxCategories.Checked)
+                if (!checkBoxGuests.Checked && !checkBoxCategories.Checked
+                    && !checkBoxRooms.Checked && !checkBoxServices.Checked)
+                {
                     throw new Exception("Выберите хотя бы один справочник");
+                }
 
-                var sfd = new SaveFileDialog { Filter = "Word Files|*.docx" };
-                if (sfd.ShowDialog() != DialogResult.OK) return;
+                using var saveFileDialog = new SaveFileDialog
+                {
+                    Filter = "Документ Word (*.docx)|*.docx",
+                    DefaultExt = "docx",
+                    FileName = "Справочники"
+                };
+                if (saveFileDialog.ShowDialog() != DialogResult.OK) return;
 
                 var report = _container.Resolve<DirectoryReport>();
-                if (report.CreateDoc(sfd.FileName, checkBoxGuests.Checked, checkBoxCategories.Checked))
-                    MessageBox.Show("Отчет сформирован!", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (report.CreateDoc(saveFileDialog.FileName, checkBoxGuests.Checked, checkBoxCategories.Checked,
+                        checkBoxRooms.Checked, checkBoxServices.Checked))
+                {
+                    MessageBox.Show("Отчет сформирован", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
                 else
-                    MessageBox.Show("Ошибка. Подробности в логах.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                {
+                    MessageBox.Show("Не удалось сформировать отчет. Подробности в логах.", "Ошибка",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Ошибка при формировании отчета", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }
