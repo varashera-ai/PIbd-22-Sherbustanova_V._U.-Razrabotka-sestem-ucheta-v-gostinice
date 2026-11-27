@@ -9,6 +9,7 @@ using HotelAccounting.Repositories.Implementations;
 using Unity.Lifetime;
 using HotelAccounting.Repositories;
 using HotelAccounting.Data;
+using HotelAccounting.Reports;
 
 namespace HotelAccounting;
 
@@ -47,6 +48,13 @@ internal static class Program
         container.RegisterType<FormBooking>();
         container.RegisterType<FormStays>();
         container.RegisterType<FormStay>();
+
+        container.RegisterType<DirectoryReport>();
+        container.RegisterType<FormDirectoryReport>();
+        container.RegisterType<OperationReport>();
+        container.RegisterType<FormOperationReport>();
+        container.RegisterType<ChartReport>();
+        container.RegisterType<FormChartReport>();
 
         return container;
     }

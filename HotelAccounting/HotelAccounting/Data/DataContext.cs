@@ -18,7 +18,7 @@ namespace HotelAccounting.Data
         {
             if (!optionsBuilder.IsConfigured)
             {
-                optionsBuilder.UseNpgsql("Host=192.168.2.75;Port=5432;Database=HotelDB;Username=postgres;Password=123;")
+                optionsBuilder.UseNpgsql("Host=192.168.1.48;Port=5432;Database=HotelDB;Username=postgres;Password=vara0408;")
                     .LogTo(Console.WriteLine, LogLevel.Information) 
                     .EnableSensitiveDataLogging(); 
             }
