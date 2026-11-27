@@ -56,6 +56,7 @@ namespace HotelAccounting.Reports
                 if (includeGuests)
                 {
                     var rows = _guestRepository.ReadGuests()
+                        .OrderBy(g => g.Id)
                         .Select(g => new[] { g.Id.ToString(), g.FullName, g.PassportNumber, g.Phone, g.IsRegularClient ? "Да" : "Нет" })
                         .ToList();
 
@@ -67,6 +68,7 @@ namespace HotelAccounting.Reports
                 if (includeCategories)
                 {
                     var rows = _categoryRepository.ReadRoomCategories()
+                        .OrderBy(c => c.Id)
                         .Select(c => new[] { c.Id.ToString(), c.Name, c.Capacity.ToString(), c.PricePerNight.ToString("F2") })
                         .ToList();
 
@@ -82,6 +84,7 @@ namespace HotelAccounting.Reports
                         .ToDictionary(g => g.Key, g => g.First().Name);
 
                     var rows = _roomRepository.ReadRooms()
+                        .OrderBy(r => r.Id)
                         .Select(r => new[]
                         {
                             r.Id.ToString(),
@@ -100,6 +103,7 @@ namespace HotelAccounting.Reports
                 if (includeServices)
                 {
                     var rows = _serviceRepository.ReadServices()
+                        .OrderBy(s => s.Id)
                         .Select(s => new[] { s.Id.ToString(), s.Name, s.Price.ToString("F2"), Translate(s.ServiceType.ToString()) })
                         .ToList();
 

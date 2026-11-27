@@ -1,6 +1,7 @@
 ﻿using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using System.Globalization;
 
 namespace HotelAccounting.Reports
 {
@@ -12,10 +13,15 @@ namespace HotelAccounting.Reports
         private const uint StyleTableHeader = 2;
         private const uint StyleTableCell = 3;
         private const uint StyleTotal = 4;
+        private const uint StyleCellInteger = 5;
+        private const uint StyleCellDecimal = 6;
+        private const uint StyleTotalInteger = 7;
+        private const uint StyleTotalDecimal = 8;
 
         private readonly string _filePath;
         private readonly SheetData _sheetData = new SheetData();
         private readonly Dictionary<int, int> _columnLengths = new();
+        private HashSet<int> _numericColumns = new();
         private uint _rowIndex = 1;
         private int _tableColumnCount;
 
@@ -47,8 +53,11 @@ namespace HotelAccounting.Reports
             return this;
         }
 
-        /// <summary>Таблица: первая строка - заголовок колонок, остальные - данные.</summary>
-        public ExcelBuilder AddTable(List<string[]> data)
+        /// <summary>
+        /// Таблица: первая строка - заголовок колонок, остальные - данные.
+        /// numericColumns - номера колонок (с нуля), значения которых записываются как числа.
+        /// </summary>
+        public ExcelBuilder AddTable(List<string[]> data, int[]? numericColumns = null)
         {
             if (data == null || data.Count == 0)
                 throw new ArgumentException("Нет данных для таблицы", nameof(data));
@@ -57,10 +66,14 @@ namespace HotelAccounting.Reports
             if (data.Any(row => row.Length != _tableColumnCount))
                 throw new ArgumentException("Количество колонок в строках таблицы не совпадает");
 
+            _numericColumns = numericColumns?.ToHashSet() ?? new HashSet<int>();
+            if (_numericColumns.Any(i => i < 0 || i >= _tableColumnCount))
+                throw new ArgumentException("Номер числовой колонки выходит за границы таблицы", nameof(numericColumns));
+
             AppendRow(data.First(), StyleTableHeader, trackWidth: true);
             foreach (var row in data.Skip(1))
             {
-                AppendRow(row, StyleTableCell, trackWidth: true);
+                AppendRow(row, StyleTableCell, trackWidth: true, useNumericColumns: true);
             }
             return this;
         }
@@ -71,7 +84,7 @@ namespace HotelAccounting.Reports
             if (values.Length != _tableColumnCount)
                 throw new ArgumentException("Количество колонок в строке итогов не совпадает с таблицей");
 
-            AppendRow(values, StyleTotal, trackWidth: true);
+            AppendRow(values, StyleTotal, trackWidth: true, isTotal: true, useNumericColumns: true);
             return this;
         }
 
@@ -115,19 +128,15 @@ namespace HotelAccounting.Reports
             });
         }
 
-        private void AppendRow(string[] values, uint style, bool trackWidth)
+        private void AppendRow(string[] values, uint style, bool trackWidth,
+            bool isTotal = false, bool useNumericColumns = false)
         {
             var row = new Row { RowIndex = _rowIndex };
             for (int i = 0; i < values.Length; i++)
             {
                 var text = values[i] ?? string.Empty;
-                row.AppendChild(new Cell
-                {
-                    CellReference = GetColumnName(i + 1) + _rowIndex,
-                    DataType = CellValues.InlineString,
-                    StyleIndex = style,
-                    InlineString = new InlineString(new Text(text))
-                });
+                var isNumeric = useNumericColumns && _numericColumns.Contains(i);
+                row.AppendChild(CreateCell(i, text, style, isNumeric, isTotal));
 
                 if (trackWidth)
                 {
@@ -136,6 +145,36 @@ namespace HotelAccounting.Reports
             }
             _sheetData.AppendChild(row);
             _rowIndex++;
+        }
+
+        private Cell CreateCell(int columnIndex, string text, uint textStyle, bool isNumeric, bool isTotal)
+        {
+            var reference = GetColumnName(columnIndex + 1) + _rowIndex;
+
+            // Числа пишем как настоящие числа (можно суммировать, выравниваются вправо)
+            if (isNumeric && decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var number))
+            {
+                var hasFraction = text.Contains(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator);
+                var numberStyle = isTotal
+                    ? (hasFraction ? StyleTotalDecimal : StyleTotalInteger)
+                    : (hasFraction ? StyleCellDecimal : StyleCellInteger);
+
+                return new Cell
+                {
+                    CellReference = reference,
+                    DataType = CellValues.Number,
+                    StyleIndex = numberStyle,
+                    CellValue = new CellValue(number.ToString(CultureInfo.InvariantCulture))
+                };
+            }
+
+            return new Cell
+            {
+                CellReference = reference,
+                DataType = CellValues.InlineString,
+                StyleIndex = textStyle,
+                InlineString = new InlineString(new Text(text))
+            };
         }
 
         private static Stylesheet CreateStylesheet()
@@ -169,14 +208,36 @@ namespace HotelAccounting.Reports
                 // 2 - заголовок колонок таблицы: жирный, по центру, границы
                 new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Center, Vertical = VerticalAlignmentValues.Center, WrapText = true })
                 { FontId = 1U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true },
-                // 3 - ячейка таблицы: границы, выравнивание по левому краю
+                // 3 - текстовая ячейка таблицы: границы, по левому краю
                 new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Left, Vertical = VerticalAlignmentValues.Center })
                 { FontId = 0U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true },
-                // 4 - строка «Итого»: жирный, границы
+                // 4 - текстовая ячейка строки «Итого»: жирный, границы
                 new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Left, Vertical = VerticalAlignmentValues.Center })
-                { FontId = 1U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true });
+                { FontId = 1U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true },
+                // 5 - целое число (формат 0), по правому краю
+                CreateNumberFormat(numberFormatId: 1U, fontId: 0U),
+                // 6 - число с копейками (формат 0.00), по правому краю
+                CreateNumberFormat(numberFormatId: 2U, fontId: 0U),
+                // 7 - целое число в строке «Итого», жирное
+                CreateNumberFormat(numberFormatId: 1U, fontId: 1U),
+                // 8 - число с копейками в строке «Итого», жирное
+                CreateNumberFormat(numberFormatId: 2U, fontId: 1U));
 
             return new Stylesheet(fonts, fills, borders, cellFormats);
+        }
+
+        private static CellFormat CreateNumberFormat(uint numberFormatId, uint fontId)
+        {
+            return new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Right, Vertical = VerticalAlignmentValues.Center })
+            {
+                NumberFormatId = numberFormatId,
+                FontId = fontId,
+                BorderId = 1U,
+                ApplyNumberFormat = true,
+                ApplyFont = true,
+                ApplyBorder = true,
+                ApplyAlignment = true
+            };
         }
 
         private static string GetColumnName(int index)

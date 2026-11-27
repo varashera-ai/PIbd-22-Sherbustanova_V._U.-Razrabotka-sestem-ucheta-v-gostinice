@@ -115,7 +115,7 @@ namespace HotelAccounting.Reports
 
                 builder.AddText("Сумма рассчитана как количество ночей × цена категории номера (итоги по заселениям).")
                        .AddEmptyRow()
-                       .AddTable(table)
+                       .AddTable(table, new[] { 5, 6 }) // «Ночей» и «Сумма» - числа
                        .AddTotalRow(totalRow)
                        .Build();
 
