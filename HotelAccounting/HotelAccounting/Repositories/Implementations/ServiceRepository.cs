@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 using HotelAccounting.Data;
 using HotelAccounting.Models;
 using HotelAccounting.Repositories.Interfaces;
