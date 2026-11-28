@@ -151,7 +151,6 @@ namespace HotelAccounting.Reports
         {
             var reference = GetColumnName(columnIndex + 1) + _rowIndex;
 
-            // Числа пишем как настоящие числа (можно суммировать, выравниваются вправо)
             if (isNumeric && decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var number))
             {
                 var hasFraction = text.Contains(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator);
@@ -201,26 +200,17 @@ namespace HotelAccounting.Reports
                     new DiagonalBorder()));
 
             var cellFormats = new CellFormats(
-                // 0 - обычный
                 new CellFormat(),
-                // 1 - заголовок отчета
                 new CellFormat { FontId = 2U, ApplyFont = true },
-                // 2 - заголовок колонок таблицы: жирный, по центру, границы
                 new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Center, Vertical = VerticalAlignmentValues.Center, WrapText = true })
                 { FontId = 1U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true },
-                // 3 - текстовая ячейка таблицы: границы, по левому краю
                 new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Left, Vertical = VerticalAlignmentValues.Center })
                 { FontId = 0U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true },
-                // 4 - текстовая ячейка строки «Итого»: жирный, границы
                 new CellFormat(new Alignment { Horizontal = HorizontalAlignmentValues.Left, Vertical = VerticalAlignmentValues.Center })
                 { FontId = 1U, BorderId = 1U, ApplyFont = true, ApplyBorder = true, ApplyAlignment = true },
-                // 5 - целое число (формат 0), по правому краю
                 CreateNumberFormat(numberFormatId: 1U, fontId: 0U),
-                // 6 - число с копейками (формат 0.00), по правому краю
                 CreateNumberFormat(numberFormatId: 2U, fontId: 0U),
-                // 7 - целое число в строке «Итого», жирное
                 CreateNumberFormat(numberFormatId: 1U, fontId: 1U),
-                // 8 - число с копейками в строке «Итого», жирное
                 CreateNumberFormat(numberFormatId: 2U, fontId: 1U));
 
             return new Stylesheet(fonts, fills, borders, cellFormats);

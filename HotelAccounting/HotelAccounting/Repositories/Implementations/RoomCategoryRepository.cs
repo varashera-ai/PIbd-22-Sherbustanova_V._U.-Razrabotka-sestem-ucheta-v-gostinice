@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 using HotelAccounting.Data;
 using HotelAccounting.Models;
 using HotelAccounting.Repositories.Interfaces;
@@ -50,10 +49,20 @@ internal class RoomCategoryRepository : IRoomCategoryRepository
     {
         _logger.LogInformation("Удаление объекта");
         var category = _context.RoomCategories.Find(id);
-        if (category != null)
+        if (category == null) return;
+
+        if (_context.Rooms.Any(r => r.CategoryId == id))
+            throw new InvalidOperationException("Нельзя удалить категорию: есть номера этой категории");
+
+        try
         {
             _context.RoomCategories.Remove(category);
             _context.SaveChanges();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Ошибка при удалении категории");
+            throw new InvalidOperationException("Нельзя удалить категорию: на нее ссылаются другие записи", ex);
         }
     }
 

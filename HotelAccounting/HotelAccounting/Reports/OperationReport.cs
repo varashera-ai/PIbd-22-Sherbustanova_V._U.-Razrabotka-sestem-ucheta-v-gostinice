@@ -41,7 +41,7 @@ namespace HotelAccounting.Reports
                     guestId?.ToString() ?? "все", filePath);
 
                 var from = startDate.Date;
-                var to = endDate.Date.AddDays(1); // конечная дата включается целиком
+                var to = endDate.Date.AddDays(1); 
 
                 var guests = _guestRepository.ReadGuests()
                     .GroupBy(g => g.Id).ToDictionary(g => g.Key, g => g.First().FullName);
@@ -78,7 +78,6 @@ namespace HotelAccounting.Reports
                     return false;
                 }
 
-                // Разные операции заполняют одни и те же колонки; сумма есть только у заселений
                 var table = new List<string[]>
                 {
                     new[] { "Тип операции", "Гость", "Номер", "Дата заезда", "Дата выезда", "Ночей", "Сумма" }
@@ -115,7 +114,7 @@ namespace HotelAccounting.Reports
 
                 builder.AddText("Сумма рассчитана как количество ночей × цена категории номера (итоги по заселениям).")
                        .AddEmptyRow()
-                       .AddTable(table, new[] { 5, 6 }) // «Ночей» и «Сумма» - числа
+                       .AddTable(table, new[] { 5, 6 }) 
                        .AddTotalRow(totalRow)
                        .Build();
 

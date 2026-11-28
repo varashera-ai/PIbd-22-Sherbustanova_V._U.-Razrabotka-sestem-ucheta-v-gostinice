@@ -67,7 +67,6 @@ namespace HotelAccounting.Reports
             }
             table.AppendChild(grid);
 
-            // Первая строка - заголовок (жирный, с заливкой), остальные - данные
             table.AppendChild(CreateRow(widths, data.First(), isHeader: true));
             foreach (var rowData in data.Skip(1))
             {
@@ -75,7 +74,7 @@ namespace HotelAccounting.Reports
             }
 
             _body.AppendChild(table);
-            _body.AppendChild(new Paragraph()); // отступ после таблицы
+            _body.AppendChild(new Paragraph()); 
             return this;
         }
 

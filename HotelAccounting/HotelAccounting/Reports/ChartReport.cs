@@ -33,7 +33,6 @@ namespace HotelAccounting.Reports
                 var categories = _categoryRepository.ReadRoomCategories()
                     .GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Name);
 
-                // Заселения, действующие на выбранную дату
                 var chartData = _stayRepository.ReadStays()
                     .Where(s => s.CheckInDate.Date <= date
                                 && (s.CheckOutDate == null || s.CheckOutDate.Value.Date > date)
